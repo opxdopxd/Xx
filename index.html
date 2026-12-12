@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dc8f47">
+<title>নোট করি</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap">
+
+<style>
+/* =====================================================
+   ১. রং ও মাপ
+   ===================================================== */
+:root {
+  /* পেজের পেছনের কমলা রং (সব পেজে একই) */
+  --bg:       #dc8f47;
+
+  /* বাটনের রং (রেফারেন্স ছবি থেকে মাপা) */
+  --edge:     #fcf8f5;   /* সাদা কিনারা */
+  --face:     #f4e9e3;   /* ভিতরের ক্রিম মুখ */
+  --line:     #ebe0d9;   /* ক্রিমের চারপাশের সূক্ষ্ম রেখা */
+  --slab:     #d6aa91;   /* নিচের পুরুত্বের সমান অংশ */
+  --slab-cur: #cb9274;   /* নিচের পুরুত্বের বাঁকানো কোণা (একটু গাঢ়) */
+  --well:     #c68140;   /* বাটনের পেছনের গাঢ় কমলা ছায়া */
+  --ink:      #9c5937;   /* লেখার রং */
+
+  /* বাটনের মাপ: সব মাপ এক "b" (কিনারার পুরুত্ব) থেকে হিসাব করা */
+  --b:      3px;
+  --radius: calc(var(--b) * 5);      /* কোণার বাঁক: ছবিতে বাটনের উচ্চতার প্রায় ২৭% */
+  --slab-h: calc(var(--b) * 3.1);    /* নিচের পুরুত্ব */
+  --well-x: calc(var(--b) * 1.9);    /* ছায়া দুই পাশে কতটা বেরিয়ে থাকে */
+  --well-y: calc(var(--b) * 2);      /* ছায়া নিচে কতটা বেরিয়ে থাকে */
+  --gap:    30px;                    /* বাটনগুলোর মাঝের ফাঁক */
+  --column: 640px;
+
+  --onbg:    #fcf8f5;   /* পেজের ওপর লেখার রং */
+  --face-sel:#ecdcd2;   /* সিলেক্ট করা বাটনের মুখ */
+}
+
+/* ডার্ক মোড (Settings থেকে চালু হয়) */
+html[data-theme="dark"] {
+  --bg: #131f24; --onbg: #e6f0f3;
+  --edge: #3c5662; --face: #22343c; --line: #2c444f;
+  --slab: #182830; --slab-cur: #14222a; --well: #0c1519;
+  --ink: #dbe9ee; --face-sel: #2d444f;
+}
+html.big { font-size: 112%; }
+
+/* =====================================================
+   ২. মূল কাঠামো (কোনো নেভিগেশন বার নেই)
+   ===================================================== */
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--onbg);
+  font-family: "Hind Siliguri", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+/* বাটনগুলো সবসময় মাঝখানের কলামে। পাশে ছায়ার জন্য একটু বেশি জায়গা রাখা */
+main {
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 26px calc(140px + env(safe-area-inset-bottom, 0px));
+}
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+
+/* =====================================================
+   ৩. ৩ডি বাটন
+   তিনটি স্তর: পেছনে গাঢ় কমলা ছায়া (::before), তার ওপর নিচের পুরুত্ব (::after),
+   সবার ওপর সাদা কিনারাওয়ালা মুখ (.face)।
+   চাপলে মুখ নিচে নেমে পুরুত্বকে ঢেকে দেয়, ছাড়লে আবার উঠে আসে।
+   ===================================================== */
+.btn3d {
+  position: relative; isolation: isolate;
+  display: block; width: 100%;
+  margin: 0; padding: 0; border: 0; background: none;
+  font: inherit; text-align: center;
+  cursor: pointer; touch-action: manipulation;
+}
+.btn3d::before {                      /* পেছনের গাঢ় কমলা ছায়া */
+  content: ""; position: absolute; z-index: -2;
+  left: calc(var(--well-x) * -1); right: calc(var(--well-x) * -1);
+  top: var(--well-y); bottom: calc((var(--slab-h) + var(--well-y)) * -1);
+  border-radius: calc(var(--b) * 7.5);
+  background: var(--well);
+}
+.btn3d::after {                       /* নিচের পুরুত্ব: মুখের সমান আকার, নিচে সরানো */
+  content: ""; position: absolute; z-index: -1;
+  left: 0; right: 0; top: var(--slab-h); height: 100%;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) calc(var(--b) * .3)),
+    linear-gradient(to bottom, rgba(198, 129, 64, 0) calc(100% - var(--b) * .4), rgba(198, 129, 64, .55)),
+    linear-gradient(to right, var(--slab-cur) calc(var(--b) * 4.4), var(--slab) calc(var(--b) * 5),
+                    var(--slab) calc(100% - var(--b) * 5), var(--slab-cur) calc(100% - var(--b) * 4.4));
+}
+.face {
+  position: relative; isolation: isolate; display: block; width: 100%;
+  height: calc(var(--b) * 18);
+  padding: 0 calc(var(--b) * 6);                        /* দুই পাশে সমান ফাঁক */
+  font: 700 clamp(1.3rem, 5.4vw, 1.6rem)/calc(var(--b) * 16) "Hind Siliguri", sans-serif;   /* লাইনের উচ্চতা = ভিতরের উচ্চতা, তাই লেখা ঠিক মাঝখানে */
+  color: var(--ink); text-align: center;
+  background: var(--face);
+  border: var(--b) solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;   /* বেশি লেখা হলে ... */
+  transition: transform .1s ease;
+}
+.btn3d:active .face, .btn3d.sink .face, .btn3d.selected .face { transform: translateY(var(--slab-h)); }
+.btn3d:focus-visible { outline: 3px solid #fff; outline-offset: 10px; border-radius: var(--radius); }
+.btn3d:disabled { opacity: .75; cursor: default; }
+
+/* ---- লং প্রেস, সিলেক্ট ও টেনে সরানো ---- */
+.btn3d, .note { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* ধরে রাখার সময় ধীরে ধীরে ভরে ওঠা দাগ (২ সেকেন্ডে পূর্ণ হলে সিলেক্ট) */
+.holding::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; width: 0; border-radius: inherit;
+  background: rgba(156, 89, 55, .16);
+  animation: fill calc(var(--hold, 2s) - .35s) linear .35s forwards;
+}
+@keyframes fill { to { width: 100%; } }
+
+/* সিলেক্ট হলে বাটন ডুবে থাকে এবং একটু স্বচ্ছ হয় (কোনো টিক চিহ্ন নেই) */
+.btn3d.selected .face { background: var(--face-sel); opacity: .8; }
+.note { position: relative; isolation: isolate; transition: transform .1s ease, box-shadow .1s ease, opacity .1s ease; }
+.note.selected {
+  transform: translateY(var(--slab-h)); opacity: .82; background: var(--face-sel);
+  box-shadow: 0 0 0 var(--slab), 0 var(--well-y) 0 var(--well);
+}
+.btn3d.hid .face { opacity: .55; }
+.note.hid { opacity: .6; }
+.dragging { z-index: 30; transition: none !important; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .3)); }
+.btn3d.dragging .face { transition: none; }
+
+/* CANCEL বাটনের হালকা রূপ */
+.btn3d.add {
+  --edge: #e29a57; --face: #df9150; --line: #df9150;
+  --slab: #d68a44; --slab-cur: #d68a44; --well: #d98d46; --ink: #f6d2ad;
+}
+html[data-theme="dark"] .btn3d.add { --edge: #1d2d35; --face: #18262c; --line: #18262c; --slab: #121d22; --slab-cur: #121d22; --well: #101b20; --ink: #6a8a98; }
+.btn3d.add .face { font: 800 1.25rem/calc(var(--b) * 16) "Nunito", "Hind Siliguri", sans-serif; letter-spacing: .08em; }
+.btn3d.add::after { background: var(--slab); }
+
+/* নতুন নাম লেখার ফাঁকা বাটন */
+.newbtn { cursor: text; animation: rise .22s ease-out; }
+.newbtn input.face { outline: none; caret-color: var(--ink); cursor: text; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---- নিচের নেভিগেশন বার: পুরো প্রস্থ, সমতল, এক রং। চালু ট্যাব নামসহ গোল-কোণা বাক্সে ---- */
+html { --bar: #9c5937; --bar-ink: #f4e9e3; --pill: #f4e9e3; --pill-ink: #9c5937; }
+html[data-theme="dark"] { --bar: #1a2a31; --bar-ink: #8fb0bd; --pill: #dbe9ee; --pill-ink: #14222a; }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: calc(66px + env(safe-area-inset-bottom, 0px)); background: var(--bar); overflow: hidden; }
+.drow {
+  position: absolute; left: 0; right: 0; top: 0; height: 66px;
+  display: flex; align-items: center; justify-content: space-around; padding: 0 8px;
+  transition: transform .32s cubic-bezier(.3, .7, .2, 1);
+}
+.drow.sel { justify-content: space-between; padding: 0 22px; transform: translateX(110%); }
+.dock.selecting .drow:not(.sel) { transform: translateX(110%); }       /* সাধারণ আইকনগুলো ডানে সরে যায় */
+.dock.selecting .drow.sel { transform: none; transition-delay: .06s; } /* Rename · Delete · Close ডান থেকে ঢোকে */
+.tab {
+  display: flex; align-items: center; justify-content: center; height: 46px; min-width: 46px; padding: 0 10px;
+  border: 0; border-radius: 23px; background: none; color: var(--bar-ink); cursor: pointer;
+  transition: background .2s ease, padding .2s ease, transform .08s ease;
+}
+.tab svg { width: 26px; height: 26px; flex: none; fill: currentColor; stroke: none; }
+.tab .lbl { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; font: 800 1rem "Nunito", "Hind Siliguri", sans-serif; transition: max-width .25s ease, opacity .2s ease, margin .25s ease; }
+.tab.on { background: var(--pill); color: var(--pill-ink); padding: 0 16px 0 12px; }
+.tab.on .lbl { max-width: 90px; opacity: 1; margin-left: 8px; }
+.tab:active { transform: scale(.94); }
+.tab:disabled { opacity: .35; cursor: default; }
+.tab.plus svg { width: 32px; height: 32px; }
+.drow.sel .tab svg { width: 30px; height: 30px; }
+.iconbtn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn .bm { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.heart.on .bm { fill: currentColor; }
+
+/* ছোট আইকন বাটন (হার্ট, রিস্টোর) ও সুইচ */
+.iconbtn { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
+.iconbtn svg { width: 24px; height: 24px; }
+.heart.on svg { fill: currentColor; }
+.nhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.nhead h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.note-rename { flex: 1; min-width: 0; font: 700 1.4rem "Hind Siliguri", sans-serif; color: var(--ink); background: var(--line); border: 2px solid var(--edge); border-radius: 10px; padding: 2px 8px; outline: none; }
+.binrow, .setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
+.binrow .bininfo { min-width: 0; }
+.binrow h3, .setrow h3 { margin: 0; overflow-wrap: anywhere; }
+.note p.meta { font-size: .95rem; opacity: .75; }
+.hint { text-align: center; color: var(--onbg); opacity: .8; margin: 0 0 24px; font-size: 1rem; }
+.sw { flex: none; position: relative; width: 62px; height: 36px; border: var(--b) solid var(--edge); border-radius: 18px; background: var(--line); cursor: pointer; padding: 0; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--face); box-shadow: 0 2px 0 var(--slab); transition: transform .15s ease; }
+.sw[aria-checked="true"] { background: var(--ink); }
+.sw[aria-checked="true"]::after { transform: translateX(26px); }
+
+/* =====================================================
+   ৪. বার্তা ও নোটের কার্ড
+   ===================================================== */
+.msg { color: var(--onbg); text-align: center; padding: 24px 12px; border: 3px dashed rgba(252, 248, 245, .55); border-radius: var(--radius); font-size: 1.15rem; }
+.msg.err { color: #6e2412; border-color: rgba(110, 36, 18, .5); }
+.note {
+  background: var(--face); color: var(--ink);
+  border: var(--b) solid var(--edge); border-radius: var(--radius);
+  box-shadow: 0 var(--slab-h) 0 var(--slab), 0 calc(var(--slab-h) + var(--well-y)) 0 var(--well);
+  padding: 18px 22px; margin-bottom: 36px;
+}
+.note h3 { margin: 0 0 6px; font-size: 1.4rem; }
+.note p  { margin: 0; white-space: pre-wrap; font-size: 1.2rem; }
+.note { border-radius: calc(var(--b) * 6); }
+
+/* নতুন নোট লেখার ফর্ম */
+.note-form { display: grid; gap: var(--gap); margin-bottom: 44px; }
+.note-body {
+  display: block; width: 100%; min-height: 170px; resize: vertical;
+  font: 500 1.25rem/1.6 "Hind Siliguri", sans-serif; color: var(--ink);
+  background: var(--face); caret-color: var(--ink);
+  border: var(--b) solid var(--edge); border-radius: calc(var(--b) * 6);
+  box-shadow: inset 0 0 0 1px var(--line), 0 var(--slab-h) 0 var(--slab), 0 calc(var(--slab-h) + var(--well-y)) 0 var(--well);
+  padding: 16px 18px; outline: none;
+}
+.form-actions { display: grid; gap: var(--gap); margin-top: 6px; }
+.form-actions .btn3d.add { margin-top: 0; }
+
+/* =====================================================
+   ৫. শুরুর ইন্ট্রো: সাধারণ ছোট লেখা, নিচে ঝাপসা "Powered by Mujahid"
+   ===================================================== */
+.intro {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  transition: transform .8s cubic-bezier(.7, 0, .2, 1);
+}
+.intro.leave { transform: translateY(-100%); }
+.intro h1 {
+  margin: 0;
+  font: 800 clamp(2.2rem, 9vw, 3rem)/1.1 "Nunito", "Hind Siliguri", sans-serif;
+  color: var(--onbg);
+  animation: fadein .6s ease both;
+}
+.intro .by {
+  position: absolute; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  margin: 0; text-align: center;
+  font: 700 .8rem "Nunito", sans-serif; letter-spacing: .08em;
+  color: var(--onbg); opacity: .35;
+}
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .face, .note, .sw::after { transition: none; }
+  .newbtn, .intro h1 { animation: none; }
+  .intro { transition: opacity .3s; }
+  .intro.leave { transform: none; opacity: 0; }
+}
+
+/* ===== নোট (সমতল), এডিটর প্যানেল, সেটিংস ===== */
+.note { background: var(--face); border: 2px solid var(--edge); box-shadow: none; border-radius: 16px; margin-bottom: 16px; padding: 14px 16px; color: var(--ink); }
+.note h3 { margin: 0 0 6px; font-size: 1.3rem; }
+.note.selected { transform: none; box-shadow: none; opacity: .75; border-color: var(--ink); background: var(--face-sel); }
+.note.editing { border-color: var(--ink); }
+.nbody { font-size: 1.15rem; line-height: 1.6; outline: none; overflow-wrap: anywhere; min-height: 1.6em; }
+.note.editing .nbody { -webkit-user-select: text; user-select: text; }
+.nbody:empty::before { content: attr(data-ph); opacity: .5; }
+.nbody ul, .nbody ol { margin: .35em 0; padding-left: 1.5em; }
+.nbody h3 { margin: .3em 0; font-size: 1.3rem; }
+.nstat { font-size: .8rem; opacity: .6; text-align: right; }
+.nstat:empty { display: none; }
+
+.tbar { position: fixed; z-index: 25; top: 70px; bottom: 104px; right: max(0px, calc((100vw - var(--column)) / 2)); width: 50px;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 5px; overflow-y: auto; scrollbar-width: none;
+  background: var(--face); border: 2px solid var(--edge); border-right: 0; border-radius: 16px 0 0 16px; }
+body.tb-left .tbar { right: auto; left: max(0px, calc((100vw - var(--column)) / 2)); border-right: 2px solid var(--edge); border-left: 0; border-radius: 0 16px 16px 0; }
+.tbar[hidden], .pop[hidden] { display: none; }
+.tool { flex: none; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font: 800 1.05rem "Nunito", sans-serif; cursor: pointer; }
+.tool:hover, .tool:active { background: var(--line); }
+.tool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gA { border-bottom: 4px solid #d33131; line-height: 1; padding: 0 2px; }
+body.editing main { padding-right: 70px; }
+body.editing.tb-left main { padding-right: 16px; padding-left: 70px; }
+.pop { position: fixed; z-index: 30; max-width: 230px; padding: 10px; background: var(--face); border: 2px solid var(--edge); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); color: var(--ink); }
+.swatches { display: grid; grid-template-columns: repeat(4, 36px); gap: 8px; margin-bottom: 8px; }
+.sw-c { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid var(--ink); cursor: pointer; }
+.pop-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left; background: none; border: 0; border-radius: 8px; color: var(--ink); font: 600 1rem "Hind Siliguri", "Nunito", sans-serif; cursor: pointer; }
+.pop-row:hover { background: var(--line); }
+.pop-row svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+.set-sec { margin-bottom: 22px; }
+.set-title { margin: 0 0 8px 6px; font: 800 .8rem "Nunito", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--onbg); opacity: .85; }
+.set-card { background: var(--face); border: 2px solid var(--edge); border-radius: 18px; overflow: hidden; color: var(--ink); }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; min-height: 60px; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row .txt { min-width: 0; }
+.set-row b { display: block; font-size: 1.08rem; font-weight: 600; }
+.set-row small { display: block; margin-top: 1px; opacity: .7; font-size: .88rem; line-height: 1.3; }
+.sw { flex: none; position: relative; width: 54px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: var(--slab); cursor: pointer; transition: background .15s ease; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--edge); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s ease; }
+.sw[aria-checked="true"] { background: var(--ink); }
+.sw[aria-checked="true"]::after { transform: translateX(22px); }
+.seg { display: inline-flex; flex: none; gap: 2px; padding: 3px; background: var(--line); border-radius: 12px; }
+.seg button { padding: 7px 12px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 700 .95rem "Nunito", "Hind Siliguri", sans-serif; cursor: pointer; }
+.seg button.on { background: var(--ink); color: var(--face); }
+.act { flex: none; padding: 7px 14px; border: 2px solid var(--ink); border-radius: 12px; background: none; color: var(--ink); font: 700 .95rem "Nunito", sans-serif; cursor: pointer; }
+.act.danger { color: #c0392b; border-color: #c0392b; }
+.act:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+
+<main id="main"></main>
+
+<div class="intro" id="intro" aria-hidden="true"><h1>Note Kori</h1><p class="by">Powered by Mujahid</p></div>
+
+<script>
+// Supabase সেটিংস — এখানে শুধু publishable key থাকবে।
+// secret key কখনোই ওয়েবসাইটের কোডে বসাবে না।
+var SUPABASE_URL = "https://pvbgukneongxserzulhw.supabase.co";
+var SUPABASE_KEY = "sb_publishable_ZaYOby2H3ZO7AfYtzU2feA_aYYKyKZM";
+
+</script>
+<script>
+/* নোট করি: বিষয় → অধ্যায় → পাঠ → নোট (Supabase REST) */
+
+/* ---------- ১. ধাপের তালিকা ---------- */
+var LEVELS = [
+  { table: "subjects", parent: null,         cols: "id,name,position,is_hidden,is_saved,deleted_at",         empty: "Nothing here yet" },
+  { table: "chapters", parent: "subject_id", cols: "id,name,position,is_hidden,is_saved,deleted_at",         empty: "Nothing here yet" },
+  { table: "lessons",  parent: "chapter_id", cols: "id,name,position,is_hidden,is_saved,deleted_at",         empty: "Nothing here yet" },
+  { table: "notes",    parent: "lesson_id",  cols: "id,title,content,position,is_hidden,is_saved,deleted_at", empty: "Nothing here yet" }
+];
+var NOTE_LEVEL = 3;
+
+/* ---------- ২. অবস্থা ও সাহায্যকারী ---------- */
+var view = "home";             // home | fav | bin | settings
+var path = [];                 // এখন কোন বিষয়/অধ্যায়/পাঠের ভিতরে আছি
+var renderId = 0;              // সর্বশেষ render চেনার নম্বর (পুরনো উত্তর বাতিল করতে)
+var pendingSaves = Promise.resolve(); // চলমান সেভ শেষ হওয়ার অপেক্ষা
+var main = document.getElementById("main");
+var HEADERS = (typeof SUPABASE_KEY !== "undefined") ? { apikey: SUPABASE_KEY } : {};
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/* ---------- ৩. সেটিংস (এই ডিভাইসেই সেভ থাকে) ---------- */
+var DEFAULTS = { theme: "light", size: "m", hold: 2, showHidden: false, vibrate: true, spell: true, toolbar: "right" };
+var S = Object.assign({}, DEFAULTS);
+try {
+  var savedS = JSON.parse(localStorage.getItem("notekori-settings") || "{}");
+  Object.assign(S, savedS);
+  if (savedS.big && !savedS.size) S.size = "l";
+} catch (e) {}
+function saveSettings() { try { localStorage.setItem("notekori-settings", JSON.stringify(S)); } catch (e) {} }
+function applySettings() {
+  var root = document.documentElement;
+  root.setAttribute("data-theme", S.theme);
+  root.style.fontSize = { s: "92%", m: "", l: "112%" }[S.size] || "";
+  root.style.setProperty("--hold", S.hold + "s");
+  document.body.classList.toggle("tb-left", S.toolbar === "left");
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = S.theme === "dark" ? "#131f24" : "#dc8f47";
+}
+applySettings();
+
+/* ---------- ৪. ডাটা: Supabase ---------- */
+var KINDS = ["Subject", "Chapter", "Lesson", "Note"];
+function endpoint(table, query) { return SUPABASE_URL + "/rest/v1/" + table + (query ? "?" + query : ""); }
+function getJson(u) {
+  return fetch(u, { headers: HEADERS }).then(function (r) {
+    if (r.ok) return r.json();
+    return r.json().catch(function () { return {}; }).then(function (j) {     // Supabase-এর আসল কারণ দেখায়
+      throw new Error("Could not load data (" + r.status + ")" + (j.message ? ": " + j.message : ""));
+    });
+  });
+}
+
+var store = {
+  // একটি ধাপের তালিকা (মোছা বা লুকানো বাদে)
+  list: function (level) {
+    var L = LEVELS[level];
+    var q = "select=" + L.cols + "&deleted_at=is.null&order=position.asc.nullslast,id.asc";
+    if (!S.showHidden) q += "&is_hidden=eq.false";
+    if (L.parent) q += "&" + L.parent + "=eq." + path[level - 1].id;
+    return getJson(endpoint(L.table, q));
+  },
+  // সেভ করা সব জিনিস: [বিষয়গুলো, অধ্যায়গুলো, পাঠগুলো, নোটগুলো]; প্রতিটির _trail = খোলার পথ
+  saved: function () {
+    var tail = "&is_saved=eq.true&deleted_at=is.null" + (S.showHidden ? "" : "&is_hidden=eq.false") + "&order=id.desc";
+    var specs = [
+      { sel: LEVELS[0].cols,
+        ok: function () { return true; },
+        trail: function (r) { return [r.id]; } },
+      { sel: LEVELS[1].cols + ",subject_id,subjects(deleted_at)",
+        ok: function (r) { return r.subjects && !r.subjects.deleted_at; },
+        trail: function (r) { return [r.subject_id, r.id]; } },
+      { sel: LEVELS[2].cols + ",chapter_id,chapters(subject_id,deleted_at,subjects(deleted_at))",
+        ok: function (r) { var c = r.chapters; return c && !c.deleted_at && c.subjects && !c.subjects.deleted_at; },
+        trail: function (r) { return [r.chapters.subject_id, r.chapter_id, r.id]; } },
+      { sel: LEVELS[3].cols + ",lesson_id,lessons(chapter_id,deleted_at,chapters(subject_id,deleted_at,subjects(deleted_at)))",
+        ok: function (r) { var l = r.lessons, c = l && l.chapters; return l && c && !l.deleted_at && !c.deleted_at && c.subjects && !c.subjects.deleted_at; },
+        trail: function (r) { return [r.lessons.chapters.subject_id, r.lessons.chapter_id, r.lesson_id]; } }
+    ];
+    return Promise.all(specs.map(function (sp, level) {
+      return getJson(endpoint(LEVELS[level].table, "select=" + sp.sel + tail)).then(function (rows) {
+        return rows.filter(sp.ok).map(function (r) { r._level = level; r._trail = sp.trail(r); return r; });
+      });
+    }));
+  },
+  // রিসাইকেল বিনের সবকিছু
+  bin: function () {
+    return Promise.all(LEVELS.map(function (L, level) {
+      return getJson(endpoint(L.table, "select=" + L.cols + "&deleted_at=not.is.null")).then(function (rows) {
+        rows.forEach(function (r) { r._level = level; });
+        return rows;
+      });
+    })).then(function (all) {
+      return [].concat.apply([], all).sort(function (a, b) { return a.deleted_at < b.deleted_at ? 1 : -1; });
+    });
+  },
+  // বদল সফল হয়েছে কিনা বোঝার জন্য ফেরত আসা সারি গোনা হয় (অনুমতি না থাকলে Supabase চুপচাপ ০টি সারি বদলায়)
+  change: function (method, level, query, values) {
+    var headers = { apikey: SUPABASE_KEY, Prefer: "return=representation" };
+    if (values) headers["Content-Type"] = "application/json";
+    return fetch(endpoint(LEVELS[level].table, query), {
+      method: method, headers: headers, body: values ? JSON.stringify(values) : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (rows) {
+      if (!rows.length) throw new Error("blocked");
+      return rows;
+    });
+  },
+  patch: function (level, ids, values) { return this.change("PATCH", level, "id=in.(" + ids.join(",") + ")", values); },
+  rename: function (level, id, text) { return this.patch(level, [id], level === NOTE_LEVEL ? { title: text } : { name: text }); },
+  remove: function (level, ids) { return this.patch(level, ids, { deleted_at: new Date().toISOString() }); },   // রিসাইকেল বিনে যায়
+  restore: function (level, id) { return this.patch(level, [id], { deleted_at: null }); },
+  hide: function (level, ids, v) { return this.patch(level, ids, { is_hidden: v }); },
+  save: function (level, ids, v) { return this.patch(level, ids, { is_saved: v }); },
+  reorder: function (level, ids) {
+    var self = this;
+    return Promise.all(ids.map(function (id, i) { return self.change("PATCH", level, "id=eq." + id, { position: i + 1 }); }));
+  },
+  add: function (level, parentId, values) {
+    var L = LEVELS[level], body = Object.assign({}, values);
+    if (L.parent) body[L.parent] = parentId;
+    return fetch(endpoint(L.table), {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }).then(function (rows) { return rows[0]; });
+  }
+};
+
+function load(level) {
+  // নতুন যোগ করা বিষয় সেভ হওয়া শেষ হলে তবেই তালিকা আনি, যেন কিছু বাদ না পড়ে
+  return pendingSaves.then(function () { return store.list(level); });
+}
+
+/* ---------- ৫. পেজ বদল: ঠিকানার # অংশে পেজ থাকে, তাই ফোনের ব্যাক চাপলে আগের পেজে ফেরে ---------- */
+function hashFor(ids) { return "#v" + ids.map(function (i) { return "-" + i; }).join(""); }
+
+function readHash() {
+  var m = /^#v((?:-\d+)*)$/.exec(location.hash);
+  if (!m || !m[1]) return [];
+  return m[1].slice(1).split("-").slice(0, 3).map(function (i) { return { id: Number(i) }; });
+}
+
+// ঠিকানা দেখে কোন পেজ (home / fav / bin / settings) তা ঠিক করে
+function readRoute() {
+  var h = location.hash;
+  path = [];
+  view = h === "#fav" ? "fav" : h === "#bin" ? "bin" : h === "#settings" ? "settings" : "home";
+  if (view === "home") path = readHash();
+}
+function navTo(h) {
+  var cur = location.hash === "#" ? "" : location.hash;
+  if (cur === h) { readRoute(); render(); window.scrollTo(0, 0); }   // একই পেজে চাপলে নতুন করে আঁকে
+  else location.hash = h;
+}
+window.addEventListener("hashchange", function () { readRoute(); render(); window.scrollTo(0, 0); });
+
+/* ---------- ৫. বাটন বানানো ---------- */
+var LONG_PRESS_MS = 2000;      // কতক্ষণ চেপে ধরলে সিলেক্ট হবে (মিলিসেকেন্ড)
+var MOVE_TOLERANCE = 10;       // এর বেশি নড়লে ধরে রাখা বাতিল (স্ক্রল ধরে নেওয়া হয়)
+
+var selected = [];             // এখন সিলেক্ট করা বাটনগুলো
+var dragArmed = false;         // সিলেক্ট হওয়ার পর আঙুল সরালে স্ক্রল বন্ধ রাখতে
+
+function isItem(node) { return !!(node && node._item); }
+
+function persist(task) {
+  task = task.catch(function () {
+    alert("Could not save. Run the new setup.sql in Supabase, then try again.");
+    render();
+  });
+  pendingSaves = pendingSaves.then(function () { return task; });
+}
+
+/* সাজানো ক্রম সেভ করা */
+function saveOrder(list) {
+  if (view === "fav") return;
+  var items = Array.prototype.filter.call(list.children, isItem).filter(function (n) { return n._item.id != null; });
+  if (!items.length) return;
+  persist(store.reorder(items[0]._level, items.map(function (n) { return n._item.id; })));
+}
+
+/* বাটনগুলো জায়গা বদলালে নরম করে সরে যায় (skip = যেটা আঙুলে ধরা) */
+function animateReorder(list, change, skip) {
+  var kids = Array.prototype.slice.call(list.children), before = new Map();
+  kids.forEach(function (k) { before.set(k, k.getBoundingClientRect().top); });
+  change();
+  kids.forEach(function (k) {
+    if (k === skip) return;
+    var dy = before.get(k) - k.getBoundingClientRect().top;
+    if (!dy) return;
+    k.style.transition = "none"; k.style.transform = "translateY(" + dy + "px)";
+    k.getBoundingClientRect();
+    k.style.transition = "transform .2s ease"; k.style.transform = "";
+  });
+}
+
+/* ----- সিলেক্ট করা ----- */
+function refreshSelection() {
+  document.body.classList.toggle("selecting", selected.length > 0);
+  drawDock();
+}
+function selectButton(b) { if (selected.indexOf(b) < 0) { selected.push(b); b.classList.add("selected"); } refreshSelection(); }
+function toggleButton(b) {
+  var i = selected.indexOf(b);
+  if (i >= 0) { selected.splice(i, 1); b.classList.remove("selected"); } else { selected.push(b); b.classList.add("selected"); }
+  refreshSelection();
+}
+function clearSelection() {
+  selected.forEach(function (b) { b.classList.remove("selected"); });
+  selected = [];
+  refreshSelection();
+}
+
+/* ----- নিচের ডক ----- */
+var ICONS = {
+  home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",
+  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z",
+  plus: "M12 5v14M5 12h14",
+  bin: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6",
+  settings: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
+  edit: "M17 3l4 4L7 21H3v-4L17 3z",
+  eyeoff: "M17.9 17.9A10.1 10.1 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2M1 1l22 22",
+  eye: "M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  restore: "M1 4v6h6M3.5 15a9 9 0 1 0 2.1-9.4L1 10"
+};
+Object.assign(ICONS, {
+  bullets: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
+  numbers: "M10 6h11M10 12h11M10 18h11M4 5l1-1v6M3.5 14.5c.5-1 2.5-1 2.5.5 0 1.2-2.5 2-2.5 3.5h2.5",
+  pen: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z",
+  alignl: "M17 10H3M21 6H3M21 14H3M17 18H3",
+  alignc: "M18 10H6M21 6H3M21 14H3M18 18H6",
+  alignr: "M21 10H7M21 6H3M21 14H3M21 18H7",
+  undo: "M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8",
+  redo: "M21 7v6h-6M21 13a9 9 0 1 1-3-7.7L21 8"
+});
+/* ভরাট আইকন (রেফারেন্স ছবি অনুযায়ী) */
+function circ(cx, cy, r) { return "M" + (cx - r) + " " + cy + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + (-2 * r) + " 0z"; }
+function gear(cx, cy, r, ring, hub, teeth, tw) {     // দাঁতওয়ালা চাকা: ভিতরে আংটির মতো ফাঁক
+  var tr = r + .8, dash = tw, gap = 2 * Math.PI * tr / teeth - tw;
+  return '<path fill-rule="evenodd" d="' + circ(cx, cy, r) + circ(cx, cy, ring) + circ(cx, cy, hub) + '"/>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + tr + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="' + dash + " " + gap + '"/>';
+}
+var BIN_SLOTS = "M8.6 11.6a.8.8 0 0 1 1.6 0v6a.8.8 0 0 1-1.6 0zM11.2 11.6a.8.8 0 0 1 1.6 0v6a.8.8 0 0 1-1.6 0zM13.8 11.6a.8.8 0 0 1 1.6 0v6a.8.8 0 0 1-1.6 0z";
+var SOLID = {
+  home: '<path d="M2.6 12.4 12 4.2l9.4 8.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><rect x="16.2" y="4.6" width="2.8" height="4.6" rx=".7"/><path d="M5.6 13.2 12 7.6l6.4 5.6v7.2a.9.9 0 0 1-.9.9h-3v-5.2H9.5v5.2h-3a.9.9 0 0 1-.9-.9z"/>',
+  save: '<path class="bm" d="M6.6 3h10.8A1.6 1.6 0 0 1 19 4.6V21l-7-5.4L5 21V4.6A1.6 1.6 0 0 1 6.6 3z"/>',
+  plus: '<rect x="10" y="3.5" width="4" height="17" rx="1.7"/><rect x="3.5" y="10" width="17" height="4" rx="1.7"/>',
+  bin: '<rect x="3.8" y="4.8" width="16.4" height="2.6" rx="1.1"/><rect x="9" y="2.6" width="6" height="2.6" rx="1"/><path fill-rule="evenodd" d="M5.6 8.8h12.8l-1 10.6a1.7 1.7 0 0 1-1.7 1.5H8.3a1.7 1.7 0 0 1-1.7-1.5z' + BIN_SLOTS + '"/>',
+  delete: '<rect x="3" y="4.6" width="14" height="2.4" rx="1.1"/><rect x="7.2" y="2.6" width="5.6" height="2.4" rx="1"/><path fill-rule="evenodd" d="M4.6 8.4h10.8l-.9 9.4a1.5 1.5 0 0 1-1.5 1.4H7a1.5 1.5 0 0 1-1.5-1.4zM6.7 11a.7.7 0 0 1 1.4 0v5.2a.7.7 0 0 1-1.4 0zM9.3 11a.7.7 0 0 1 1.4 0v5.2a.7.7 0 0 1-1.4 0zM11.9 11a.7.7 0 0 1 1.4 0v5.2a.7.7 0 0 1-1.4 0z"/><circle cx="17" cy="17" r="5.6" style="fill:var(--bar)"/><circle cx="17" cy="17" r="4.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.2 15.2l3.6 3.6M18.8 15.2l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  rename: '<path d="M10 7H6.5A2.5 2.5 0 0 0 4 9.5v5A2.5 2.5 0 0 0 6.5 17H10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.9 14.4 7.5 10.2l1.6 4.2M6.5 13h2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.4 3.8v16.4M10.7 3.8h3.4M10.7 20.2h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.6 7h3.9A2.5 2.5 0 0 1 20 9.5v5a2.5 2.5 0 0 1-2.5 2.5h-3.9z"/>',
+  close: '<circle cx="12" cy="12" r="10"/><path d="M8.4 8.4l7.2 7.2M15.6 8.4l-7.2 7.2" fill="none" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--bar)"/>',
+  settings: gear(6.6, 6.6, 2.9, 1.9, 1.1, 8, 1.5) + gear(16.9, 9.9, 3.5, 2.4, 1.4, 8, 1.9) + gear(9.6, 16.9, 3.7, 2.5, 1.5, 8, 2)
+};
+function icon(name) {
+  if (SOLID[name]) return '<svg viewBox="0 0 24 24" aria-hidden="true">' + SOLID[name] + '</svg>'; return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'; }
+
+var dock = el("nav", "dock"), rowNav = el("div", "drow"), rowSel = el("div", "drow sel");
+dock.setAttribute("aria-label", "Main");
+dock.appendChild(rowNav); dock.appendChild(rowSel);
+document.body.appendChild(dock);
+
+function dockButton(name, label, onclick, opts) {
+  opts = opts || {};
+  var b = el("button", "tab" + (opts.cls ? " " + opts.cls : ""));
+  b.type = "button"; b.setAttribute("aria-label", label); b.title = label;
+  b.innerHTML = icon(name) + '<span class="lbl">' + label + '</span>';
+  b.disabled = !!opts.disabled;
+  if (opts.on) b.classList.add("on");
+  b.addEventListener("mousedown", function (e) { e.preventDefault(); });   // লেখার জায়গা ফোকাস হারাবে না
+  b.onclick = onclick;
+  return b;
+}
+
+// সাধারণ: Home · Saved · Add · Bin · Settings
+// বাটন ২ সেকেন্ড চেপে ধরলে এগুলো ডানে সরে যায়, ডান থেকে ঢোকে: Rename · Delete · Close
+function drawDock() {
+  var sel = selected.length > 0;
+  rowNav.textContent = "";
+  rowNav.appendChild(dockButton("home", "Home", function () { navTo(""); }, { on: view === "home" }));
+  rowNav.appendChild(dockButton("save", "Saved", function () { navTo("#fav"); }, { on: view === "fav" }));
+  rowNav.appendChild(dockButton("plus", "Add", function () { if (currentAdd) currentAdd(); }, { cls: "plus", disabled: !currentAdd }));
+  rowNav.appendChild(dockButton("bin", "Bin", function () { navTo("#bin"); }, { on: view === "bin" }));
+  rowNav.appendChild(dockButton("settings", "Settings", function () { navTo("#settings"); }, { on: view === "settings" }));
+  if (sel || !rowSel.children.length) {     // বন্ধ হওয়ার সময় আইকনগুলো থাকে, যাতে সরে যাওয়া দেখা যায়
+    rowSel.textContent = "";
+    rowSel.appendChild(dockButton("rename", "Rename", renameSelected, { disabled: selected.length !== 1 }));
+    rowSel.appendChild(dockButton("delete", "Delete", deleteSelected));
+    rowSel.appendChild(dockButton("close", "Close", function () { clearSelection(); }));
+  }
+  dock.classList.toggle("selecting", sel);
+  rowNav.inert = sel; rowSel.inert = !sel;
+}
+
+function listIsEmpty() { return !document.querySelector(".list > .btn3d, .notes > .note"); }
+
+// সিলেক্ট করা জিনিসগুলো ধাপ অনুযায়ী ভাগ করে (সেভ করা পেজে ভিন্ন ধাপের জিনিস একসাথে থাকতে পারে)
+function patchEach(items, make) {
+  var groups = {};
+  items.forEach(function (n) { (groups[n._level] = groups[n._level] || []).push(n._item.id); });
+  return Promise.all(Object.keys(groups).map(function (l) { return make(Number(l), groups[l]); }));
+}
+
+// মোছার অ্যানিমেশন: মাঝখানে ফাটল ধরে বাটন দুই ভাগ হয়ে দুই পাশে নিচে পড়ে মিলিয়ে যায়
+var CRACK = [[50, 0], [46, 18], [54, 38], [47, 58], [53, 78], [50, 100]];
+function breakAway(node, delay) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var r = node.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  var pts = CRACK.map(function (p) { return p[0] + "% " + p[1] + "%"; });
+  var box = "position:fixed;margin:0;pointer-events:none;left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;";
+
+  function piece(poly) {
+    var c = node.cloneNode(true);
+    c.classList.remove("selected", "dragging", "sink", "holding");
+    c.style.cssText = box + "z-index:60;transition:none;clip-path:polygon(" + poly + ");";
+    document.body.appendChild(c);
+    return c;
+  }
+  var left = piece("0 0," + pts.join(",") + ",0 100%");
+  var right = piece(pts.join(",") + ",100% 100%,100% 0");
+
+  var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), line = document.createElementNS(NS, "polyline");
+  svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
+  svg.style.cssText = box + "z-index:61;overflow:visible;";
+  line.setAttribute("points", CRACK.map(function (p) { return p.join(","); }).join(" "));
+  line.setAttribute("fill", "none"); line.setAttribute("stroke", "#3b2214"); line.setAttribute("stroke-width", "3");
+  line.setAttribute("stroke-linejoin", "round"); line.setAttribute("vector-effect", "non-scaling-stroke");
+  svg.appendChild(line); document.body.appendChild(svg);
+  svg.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 240, delay: delay, easing: "ease-out", fill: "both" });
+
+  var fallAt = delay + 300, drop = innerHeight - r.top + 120;
+  function fall(p, dir) {
+    p.style.transformOrigin = dir < 0 ? "20% 100%" : "80% 100%";
+    p.animate([
+      { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+      { transform: "translate(" + dir * 10 + "px,14px) rotate(" + dir * 4 + "deg)", opacity: 1, offset: .25 },
+      { transform: "translate(" + dir * 70 + "px," + drop + "px) rotate(" + dir * 32 + "deg)", opacity: .85 }
+    ], { duration: 900, delay: fallAt, easing: "cubic-bezier(.5,0,1,.6)", fill: "both" }).onfinish = function () { p.remove(); };
+  }
+  fall(left, -1); fall(right, 1);
+  setTimeout(function () { svg.remove(); }, fallAt + 60);
+}
+
+function deleteSelected() {
+  var items = selected.slice(), parents = [];
+  clearSelection();
+  items.forEach(function (n, i) { breakAway(n, i * 80); if (parents.indexOf(n.parentNode) < 0) parents.push(n.parentNode); });
+  parents.forEach(function (p) {            // বাকিগুলো নরমভাবে উপরে উঠে আসে
+    animateReorder(p, function () { items.forEach(function (n) { if (n.parentNode === p) n.remove(); }); });
+  });
+  persist(patchEach(items, function (l, ids) { return store.remove(l, ids); }).then(function () { if (listIsEmpty()) render(); }));
+}
+
+function saveSelected() {
+  var items = selected.slice();
+  var save = !items.every(function (n) { return n._item.is_saved; });   // সবই সেভ থাকলে আনসেভ
+  clearSelection();
+  items.forEach(function (n) {
+    n._item.is_saved = save;
+    var h = n.querySelector(".heart");
+    if (h) h.classList.toggle("on", save);
+    if (!save && view === "fav") n.remove();
+  });
+  persist(patchEach(items, function (l, ids) { return store.save(l, ids, save); }).then(function () { if (view === "fav" && listIsEmpty()) render(); }));
+}
+
+function hideSelected() {
+  var items = selected.slice();
+  var hide = !items.every(function (n) { return n._item.is_hidden; });   // সবই লুকানো থাকলে আনহাইড
+  clearSelection();
+  items.forEach(function (n) {
+    n._item.is_hidden = hide;
+    n.classList.toggle("hid", hide);
+    if (hide && !S.showHidden) n.remove();
+  });
+  persist(patchEach(items, function (l, ids) { return store.hide(l, ids, hide); }).then(function () { if (listIsEmpty()) render(); }));
+}
+
+function renameSelected() {
+  if (selected.length !== 1) return;
+  var old = selected[0], item = old._item, level = old._level;
+  clearSelection();
+  var isNote = level === NOTE_LEVEL, current = isNote ? item.title : item.name;
+
+  var input = el("input", isNote ? "note-rename" : "face"), wrap = null, heading = null;
+  input.type = "text"; input.value = current; input.autocomplete = "off"; input.enterKeyHint = "done";
+  input.setAttribute("aria-label", "Rename");
+  if (isNote) {                                   // নোটের শিরোনাম জায়গাতেই বদলায়
+    heading = old.querySelector("h3");
+    heading.replaceWith(input);
+  } else {                                        // বাটন লেখার বাক্স হয়ে যায়
+    wrap = el("div", "btn3d newbtn");
+    wrap.appendChild(input);
+    old.replaceWith(wrap);
+  }
+  input.focus(); input.select();
+
+  var done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    var text = input.value.trim(), ok = save && text && text !== current;
+    if (ok) {
+      if (isNote) { item.title = text; heading.textContent = text; }
+      else { item.name = text; old.querySelector(".face").textContent = text; }
+    }
+    if (isNote) input.replaceWith(heading); else wrap.replaceWith(old);
+    if (ok) persist(store.rename(level, item.id, text));
+  }
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); finish(true); }
+    else if (e.key === "Escape") { finish(false); }
+  });
+  input.addEventListener("blur", function () { finish(true); });
+}
+
+// বাইরে কোথাও চাপলে সিলেক্ট মোড বন্ধ হয়ে যায়
+document.addEventListener("pointerdown", function (e) {
+  if (selected.length && !e.target.closest(".btn3d, .note, .dock, input")) clearSelection();
+});
+
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selected.length) clearSelection(); });
+// সিলেক্ট হওয়ার পর আঙুল সরালে পেজ স্ক্রল না হয়ে বাটন সরে
+document.addEventListener("touchmove", function (e) { if (dragArmed && e.cancelable) e.preventDefault(); }, { passive: false });
+
+/* ----- একটি বাটন ----- */
+function itemButton(level, item, trail) {          // trail = সেভ করা পেজ থেকে খোলার পথ
+  var b = el("button", "btn3d"), face = el("span", "face", item.name);
+  b.type = "button";
+  b.appendChild(face);
+  if (item.is_hidden) b.classList.add("hid");
+  return wirePress(b, face, item, level, function () {
+    location.hash = hashFor(trail || path.map(function (p) { return p.id; }).concat(item.id));
+  });
+}
+
+/* বাটন বা নোটের কার্ডে ধরে রাখা, সিলেক্ট ও টেনে সরানো (openIt = ছোট চাপে কী হবে; নোটে কিছু হয় না) */
+function wirePress(b, face, item, level, openIt) {
+  b._item = item; b._level = level;
+  var busy = false, timer = null, fired = false, dragging = false, start = null, grab = 0, lastY = 0, list = null;
+
+  b.addEventListener("contextmenu", function (e) { if (!b.classList.contains("editing")) e.preventDefault(); });
+
+  /* ধরে রাখা শুরু */
+  b.addEventListener("pointerdown", function (e) {
+    if (b.disabled || item.id == null || b.classList.contains("editing") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    fired = false; dragging = false;
+    start = { x: e.clientX, y: e.clientY };
+    face.classList.add("holding");
+    timer = setTimeout(activate, S.hold * 1000);
+  });
+
+  function activate() {
+    timer = null; fired = true; dragArmed = true;
+    face.classList.remove("holding");
+    selectButton(b);
+    if (S.vibrate && navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+    try { b.setPointerCapture(b._pid); } catch (e) {}
+  }
+  b.addEventListener("pointerdown", function (e) { b._pid = e.pointerId; }, true);
+
+  function cancelHold() { if (timer) { clearTimeout(timer); timer = null; } face.classList.remove("holding"); }
+
+  /* আঙুল সরানো: আগে হলে স্ক্রল ধরে নিয়ে বাতিল, সিলেক্টের পরে হলে বাটন টেনে সরানো */
+  b.addEventListener("pointermove", function (e) {
+    if (!start) return;
+    if (!fired) {
+      if (Math.abs(e.clientX - start.x) > MOVE_TOLERANCE || Math.abs(e.clientY - start.y) > MOVE_TOLERANCE) { cancelHold(); start = null; }
+      return;
+    }
+    lastY = e.clientY;
+    if (!dragging && Math.abs(e.clientY - start.y) > 6) beginDrag();
+  });
+
+  function beginDrag() {
+    dragging = true; list = b.parentNode;
+    grab = lastY - b.getBoundingClientRect().top;
+    b.classList.add("dragging");
+    (function tick() {
+      if (!dragging) return;
+      if (lastY < 90) window.scrollBy(0, -12); else if (lastY > window.innerHeight - 90) window.scrollBy(0, 12);
+      follow();
+      requestAnimationFrame(tick);
+    })();
+  }
+  function follow() {
+    b.style.transform = "";
+    var h = b.offsetHeight, want = lastY - grab, moved = true, guard = 0;
+    while (moved && guard++ < 6) {
+      moved = false;
+      var nx = b.nextElementSibling, pv = b.previousElementSibling, mid = want + h / 2;
+      if (isItem(nx) && mid > nx.getBoundingClientRect().top + nx.offsetHeight / 2) {
+        animateReorder(list, function () { list.insertBefore(nx, b); }, b); moved = true;
+      } else if (isItem(pv) && mid < pv.getBoundingClientRect().top + pv.offsetHeight / 2) {
+        animateReorder(list, function () { list.insertBefore(b, pv); }, b); moved = true;
+      }
+    }
+    b.style.transform = "translateY(" + (want - b.getBoundingClientRect().top) + "px) scale(1.03)";
+  }
+
+  function release() {
+    cancelHold();
+    if (fired) {
+      b._swallowUntil = Date.now() + 400;   // ছাড়ার পরের ক্লিকটা আর পেজ খুলবে না
+      if (dragging) { dragging = false; b.classList.remove("dragging"); b.style.transform = ""; saveOrder(list); }
+    }
+    fired = false; dragArmed = false; start = null;
+  }
+  b.addEventListener("pointerup", release);
+  b.addEventListener("pointercancel", release);
+
+  /* ছোট চাপ: সিলেক্ট মোডে সিলেক্ট/বাতিল, নইলে পেজে যাওয়া */
+  b.onclick = function () {
+    if (Date.now() < (b._swallowUntil || 0)) return;
+    if (selected.length) { toggleButton(b); return; }
+    if (!openIt) return;
+    if (b.classList.contains("note")) { openIt(); return; }   // নোট: সঙ্গে সঙ্গে এডিট শুরু
+    if (busy) return;
+    busy = true;
+    // আগে ভিতরে ডুবে যায়, উপরে উঠে আসে, তারপর পেজে যায়
+    b.classList.add("sink");
+    setTimeout(function () { b.classList.remove("sink"); }, 130);
+    setTimeout(function () {
+      busy = false;
+      openIt();
+    }, 330);
+  };
+  return b;
+}
+
+/* চাপলে নিচে ফাঁকা বাটন আসে (যেমন: বিষয়, অধ্যায়, পাঠের নাম), ভিতরে নাম লিখে Enter */
+function startAdd(level, list, empty, nextPosition) {
+  var existing = list.querySelector(".newbtn input");
+  if (existing) { existing.focus(); return; }
+  if (empty) empty.remove();
+  var parentId = level > 0 ? path[level - 1].id : null;   // এখনই ধরে রাখি, পরে পেজ বদলালেও ঠিক জায়গায় সেভ হবে
+
+  var wrap = el("div", "btn3d newbtn"), input = el("input", "face");
+  input.type = "text";
+  input.setAttribute("aria-label", "New name");
+  input.enterKeyHint = "done";
+  input.autocomplete = "off";
+  wrap.appendChild(input);
+  list.appendChild(wrap);
+  input.focus();
+  wrap.scrollIntoView({ block: "center", behavior: "smooth" });
+
+  var done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    var name = input.value.trim();
+    if (!save || !name) { wrap.remove(); return; }
+
+    var temp = itemButton(level, { id: null, name: name });
+    temp.disabled = true; // সেভ শেষ না হওয়া পর্যন্ত চাপা যাবে না
+    wrap.replaceWith(temp);
+
+    var task = store.add(level, parentId, { name: name, position: nextPosition }).then(function (row) {
+      temp.replaceWith(itemButton(level, row));
+    }).catch(function () {
+      temp.remove();
+      alert("Could not save. Check your internet and the Supabase rules (setup.sql).");
+    });
+    pendingSaves = pendingSaves.then(function () { return task; });
+  }
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); finish(true); }
+    else if (e.key === "Escape") { finish(false); }
+  });
+  input.addEventListener("blur", function () { finish(true); });
+}
+
+/* নোটের কার্ড */
+function noteCard(n, inFav) {            // inFav = সেভ করা নোটের পেজ
+  var card = el("div", "note"), head = el("div", "nhead");
+  if (n.is_hidden) card.classList.add("hid");
+  head.appendChild(el("h3", null, n.title));
+
+  var heart = el("button", "iconbtn heart" + (n.is_saved ? " on" : ""));
+  heart.type = "button"; heart.setAttribute("aria-label", "Save note");
+  heart.innerHTML = icon("save");
+  heart.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  heart.onclick = function (e) {
+    e.stopPropagation();
+    n.is_saved = !n.is_saved;
+    heart.classList.toggle("on", n.is_saved);
+    persist(store.save(NOTE_LEVEL, [n.id], n.is_saved));
+    if (inFav && !n.is_saved) { card.remove(); if (listIsEmpty()) render(); }
+  };
+  head.appendChild(heart);
+
+  var body = el("div", "nbody");
+  body.innerHTML = toHtml(n.content);
+  body.addEventListener("input", onEditInput);
+  body.addEventListener("paste", function (e) {          // শুধু লেখা পেস্ট হয়, অন্য ফরম্যাট নয়
+    e.preventDefault();
+    document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain"));
+  });
+  card._body = body; card._stat = el("div", "nstat");
+  card.appendChild(head); card.appendChild(body); card.appendChild(card._stat);
+  return wirePress(card, card, n, NOTE_LEVEL, function () { startEdit(card, n); });
+}
+
+/* ছোট ৩ডি বাটন (SAVE / CANCEL) */
+function smallButton(text, extraClass, onclick) {
+  var b = el("button", "btn3d" + (extraClass ? " " + extraClass : ""));
+  b.type = "button";
+  b.appendChild(el("span", "face", text));
+  b.onclick = onclick;
+  return b;
+}
+
+/* নতুন নোট: শিরোনামের ফাঁকা বাটন + লেখার বাক্স + SAVE / CANCEL */
+function startNote(box, empty, nextPosition, addButton) {
+  if (box.querySelector(".note-form")) { box.querySelector("input").focus(); return; }
+  if (empty) empty.remove();
+  var parentId = path[path.length - 1].id;
+
+  var form = el("div", "note-form");
+  var titleWrap = el("div", "btn3d newbtn"), title = el("input", "face");
+  title.type = "text"; title.setAttribute("aria-label", "Note title"); title.autocomplete = "off"; title.enterKeyHint = "next";
+  titleWrap.appendChild(title);
+  var body = el("textarea", "note-body");
+  body.setAttribute("aria-label", "Note text"); body.rows = 6;
+  var actions = el("div", "form-actions");
+
+  var save = smallButton("SAVE", "", function () {
+    var t = title.value.trim(), c = body.value.trim();
+    if (!t && !c) { title.focus(); return; }
+    if (!t) t = c.split("\n")[0].slice(0, 40);
+    save.disabled = true;
+    var task = store.add(NOTE_LEVEL, parentId, { title: t, content: c, position: nextPosition }).then(function (row) {
+      box.insertBefore(noteCard(row), form);
+      form.remove();
+    }).catch(function () {
+      save.disabled = false;
+      alert("Could not save. Check your internet and the Supabase rules (setup.sql).");
+    });
+    pendingSaves = pendingSaves.then(function () { return task; });
+  });
+  var cancel = smallButton("CANCEL", "add", function () { form.remove(); });
+  title.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); body.focus(); } });
+
+  actions.appendChild(save); actions.appendChild(cancel);
+  form.appendChild(titleWrap); form.appendChild(body); form.appendChild(actions);
+  box.insertBefore(form, addButton);
+  title.focus();
+  form.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+/* ---------- ৬. পেজ আঁকা ---------- */
+var currentAdd = null;       // + বাটনে চাপলে এই পেজে কী যোগ হবে (বিষয়/অধ্যায়/পাঠ/নোট)
+
+function fail(myId, status) {
+  return function (e) {
+    if (myId !== renderId) return;
+    status.className = "msg err";
+    status.textContent = e.message + " — check your internet and Supabase setup (setup.sql).";
+  };
+}
+
+function render() {
+  stopEdit();
+  var myId = ++renderId;               // প্রতিবার নতুন নম্বর: বারবার ক্লিকেও পুরনো উত্তর আর বসবে না
+  clearSelection();
+  currentAdd = null;
+  main.textContent = "";
+  drawDock();
+  if (view === "settings") { renderSettings(); return; }
+
+  var status = el("div", "msg", "Loading…");
+  main.appendChild(status);
+  if (view === "fav") { renderFav(myId, status); return; }
+  if (view === "bin") { renderBin(myId, status); return; }
+
+  var level = path.length, L = LEVELS[level];
+  load(level).then(function (rows) {
+    if (myId !== renderId) return;     // এর মধ্যে নতুন render হয়ে গেছে
+    status.remove();
+
+    var next = rows.reduce(function (m, r) { return Math.max(m, r.position || 0); }, 0) + 1;
+    var empty = null;
+    if (!rows.length) { empty = el("div", "msg", L.empty); main.appendChild(empty); }
+
+    if (level === NOTE_LEVEL) {
+      var box = el("div", "notes");
+      rows.forEach(function (n) { box.appendChild(noteCard(n)); });
+      main.appendChild(box);
+      currentAdd = function () { startNote(box, empty, next++, null); };
+    } else {
+      var list = el("div", "list");
+      rows.forEach(function (row) { list.appendChild(itemButton(level, row)); });
+      main.appendChild(list);
+      currentAdd = function () { startAdd(level, list, empty, next++); };
+    }
+    drawDock();                        // + বাটন এখন চালু
+  }).catch(fail(myId, status));
+}
+
+/* সেভ করা নোটের পেজ (হার্ট আইকন) */
+function renderFav(myId, status) {
+  pendingSaves.then(function () { return store.saved(); }).then(function (groups) {
+    if (myId !== renderId) return;
+    status.remove();
+    var list = el("div", "list"), box = el("div", "notes");
+    groups.forEach(function (rows, level) {
+      rows.forEach(function (r) {
+        if (level === NOTE_LEVEL) box.appendChild(noteCard(r, true));
+        else list.appendChild(itemButton(level, r, r._trail));
+      });
+    });
+    if (!list.children.length && !box.children.length) { main.appendChild(el("div", "msg", "Nothing saved yet")); return; }
+    main.appendChild(list);
+    main.appendChild(box);
+  }).catch(fail(myId, status));
+}
+
+/* রিসাইকেল বিন: ৩০ দিন পর নিজে থেকে ডাটাবেস থেকে মুছে যায় */
+function renderBin(myId, status) {
+  pendingSaves.then(function () { return store.bin(); }).then(function (rows) {
+    if (myId !== renderId) return;
+    status.remove();
+    if (!rows.length) { main.appendChild(el("div", "msg", "Recycle bin is empty")); return; }
+    main.appendChild(el("p", "hint", "Items are removed forever after 30 days"));
+    rows.forEach(function (r) { main.appendChild(binRow(r)); });
+  }).catch(fail(myId, status));
+}
+
+function binRow(r) {
+  var card = el("div", "note binrow"), info = el("div", "bininfo");
+  var left = Math.max(0, 30 - Math.floor((Date.now() - new Date(r.deleted_at).getTime()) / 86400000));
+  info.appendChild(el("h3", null, r.name || r.title));
+  info.appendChild(el("p", "meta", KINDS[r._level] + " · " + left + " days left"));
+  var undo = el("button", "iconbtn");
+  undo.type = "button"; undo.setAttribute("aria-label", "Restore"); undo.title = "Restore";
+  undo.innerHTML = icon("restore");
+  undo.onclick = function () {
+    undo.disabled = true;
+    store.restore(r._level, r.id).then(function () {
+      card.remove();
+      if (!main.querySelector(".binrow")) render();
+    }).catch(function () { undo.disabled = false; alert("Could not restore. Check your internet and setup.sql."); });
+  };
+  card.appendChild(info);
+  card.appendChild(undo);
+  return card;
+}
+
+/* সেটিংস */
+function renderSettings() {
+  var wrap = el("div", "settings");
+
+  function section(title, rows) {
+    var sec = el("section", "set-sec"), card = el("div", "set-card");
+    sec.appendChild(el("h4", "set-title", title));
+    rows.forEach(function (r) { card.appendChild(r); });
+    sec.appendChild(card); wrap.appendChild(sec);
+  }
+  function row(label, hint) {
+    var r = el("div", "set-row"), txt = el("div", "txt");
+    txt.appendChild(el("b", null, label));
+    if (hint) r._hint = txt.appendChild(el("small", null, hint));
+    r.appendChild(txt);
+    return r;
+  }
+  function toggle(label, hint, key) {
+    var r = row(label, hint), sw = el("button", "sw");
+    sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", label);
+    function paint() { sw.setAttribute("aria-checked", String(!!S[key])); }
+    sw.onclick = function () { S[key] = !S[key]; saveSettings(); applySettings(); paint(); };
+    paint(); r.appendChild(sw);
+    return r;
+  }
+  function choice(label, hint, key, opts) {
+    var r = row(label, hint), seg = el("div", "seg"), btns = [];
+    function paint() { btns.forEach(function (b, i) { b.classList.toggle("on", String(S[key]) === String(opts[i][0])); }); }
+    opts.forEach(function (o) {
+      var b = el("button", null, o[1]); b.type = "button";
+      b.onclick = function () { S[key] = o[0]; saveSettings(); applySettings(); paint(); };
+      btns.push(b); seg.appendChild(b);
+    });
+    paint(); r.appendChild(seg);
+    return r;
+  }
+  function action(label, hint, text, run, danger) {
+    var r = row(label, hint), b = el("button", "act" + (danger ? " danger" : ""), text);
+    b.type = "button"; b.onclick = function () { run(b, r); };
+    r.appendChild(b);
+    return r;
+  }
+  function say(r, text) { if (r._hint) r._hint.textContent = text; }
+
+  function darkRow() {
+    var r = row("Dark mode", "Switch the whole app to dark colors"), sw = el("button", "sw");
+    sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-label", "Dark mode");
+    function paint() { sw.setAttribute("aria-checked", String(S.theme === "dark")); }
+    sw.onclick = function () { S.theme = S.theme === "dark" ? "light" : "dark"; saveSettings(); applySettings(); paint(); };
+    paint(); r.appendChild(sw);
+    return r;
+  }
+  section("Appearance", [
+    darkRow(),
+    choice("Text size", "Makes everything bigger or smaller", "size", [["s", "S"], ["m", "M"], ["l", "L"]])
+  ]);
+  section("Buttons", [
+    choice("Hold time", "How long to press before selecting", "hold", [[1, "1s"], [2, "2s"], [3, "3s"]]),
+    toggle("Vibration", "Short buzz when a button is selected", "vibrate"),
+    toggle("Show hidden items", "Hidden buttons and notes appear faded", "showHidden")
+  ]);
+  section("Notes", [
+    toggle("Spell check", "Underline misspelled words while typing", "spell"),
+    choice("Editor panel side", "Where the formatting panel sits", "toolbar", [["left", "Left"], ["right", "Right"]])
+  ]);
+  section("Data", [
+    action("Export backup", "Download all subjects and notes as a file", "Export", function (b, r) {
+      b.disabled = true; say(r, "Preparing…");
+      Promise.all(LEVELS.map(function (L) { return getJson(endpoint(L.table, "select=*&order=id.asc")); })).then(function (all) {
+        var data = { app: "Note Kori", exported_at: new Date().toISOString() };
+        LEVELS.forEach(function (L, i) { data[L.table] = all[i]; });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        a.download = "note-kori-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(a); a.click(); a.remove();
+        say(r, "Backup downloaded");
+      }).catch(function () { say(r, "Could not export. Check your internet."); }).then(function () { b.disabled = false; });
+    }),
+    action("Empty recycle bin", "Permanently remove everything in the bin", "Empty", function (b, r) {
+      if (!b._armed) {
+        b._armed = true; b.textContent = "Tap again";
+        setTimeout(function () { b._armed = false; b.textContent = "Empty"; }, 4000);
+        return;
+      }
+      b.disabled = true; b._armed = false; b.textContent = "Empty";
+      emptyBin().then(function () { say(r, "Recycle bin emptied"); })
+        .catch(function () { say(r, "Could not empty. Run the latest setup.sql."); })
+        .then(function () { b.disabled = false; });
+    }, true),
+    action("Reset settings", "Go back to the default settings", "Reset", function () {
+      S = Object.assign({}, DEFAULTS); saveSettings(); applySettings(); render();
+    })
+  ]);
+  section("About", [
+    (function () { var r = row("Note Kori", "Version 2.0 · Powered by Mujahid"); return r; })()
+  ]);
+  main.appendChild(wrap);
+}
+
+// রিসাইকেল বিন খালি: মোছার তারিখ অনেক পুরনো করে দিয়ে সার্ভারের purge_deleted() চালানো হয়
+function emptyBin() {
+  var old = "2000-01-01T00:00:00Z";
+  return Promise.all(LEVELS.map(function (L, level) {
+    return store.change("PATCH", level, "deleted_at=not.is.null", { deleted_at: old })
+      .catch(function (e) { if (e.message !== "blocked") throw e; });   // blocked = বিনে কিছু নেই
+  })).then(function () {
+    return fetch(endpoint("rpc/purge_deleted"), { method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}" });
+  }).then(function (r) { if (!r.ok) throw new Error(r.status); });
+}
+
+/* ---------- ৭. ইন্ট্রো ---------- */
+(function () {
+  var intro = document.getElementById("intro");
+  setTimeout(function () {
+    intro.classList.add("leave");
+    setTimeout(function () { intro.remove(); }, 900);
+  }, 1500);
+})();
+
+/* ---------- ৮. শুরু ---------- */
+/* ---------- নোট এডিটর: ডান পাশের চিকন প্যানেল ---------- */
+var COLORS = ["#000000", "#4c4c4c", "#d33131", "#fa811b", "#ffb020", "#7ac70c", "#1cb0f6", "#8549ba", "#864e1b", "#ff9797", "#bce9ff", "#ffffff"];
+var editing = null, savedRange = null;
+
+// নিরাপত্তা: ডাটাবেস থেকে আসা লেখা থেকে শুধু নিরীহ ট্যাগ ও স্টাইল রাখা হয়
+var ALLOWED = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, SPAN: 1, MARK: 1, BR: 1, P: 1, DIV: 1, UL: 1, OL: 1, LI: 1, H1: 1, H2: 1, H3: 1, BLOCKQUOTE: 1, SUB: 1, SUP: 1 };
+var DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, TEMPLATE: 1, SVG: 1, MATH: 1, NOSCRIPT: 1, TEXTAREA: 1, INPUT: 1, BUTTON: 1, SELECT: 1, IMG: 1, VIDEO: 1, AUDIO: 1 };
+var COLOR_RX = /^(#[0-9a-f]{3,8}|rgba?\([\d\s,.%]+\))$/i;
+var CSS_OK = {
+  "color": COLOR_RX,
+  "background-color": COLOR_RX,
+  "text-align": /^(left|center|right|justify)$/,
+  "font-size": /^(xx-small|x-small|small|medium|large|x-large|xx-large)$/,
+  "font-weight": /^(bold|normal|[1-9]00)$/,
+  "font-style": /^(italic|normal)$/,
+  "text-decoration": /^(underline|line-through|none)( (underline|line-through))*$/,
+  "text-decoration-line": /^(underline|line-through|none)( (underline|line-through))*$/,
+  "list-style-type": /^(disc|circle|square|decimal|lower-alpha|lower-roman|"– ")$/
+};
+function cleanStyle(s) {
+  var out = [];
+  s.split(";").forEach(function (d) {
+    var i = d.indexOf(":");
+    if (i < 0) return;
+    var k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim();
+    if (CSS_OK[k] && CSS_OK[k].test(v)) out.push(k + ": " + v);
+  });
+  return out.join("; ");
+}
+function cleanNode(node) {
+  Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+    if (c.nodeType === 3) return;
+    if (c.nodeType !== 1 || DROP[c.tagName]) { c.remove(); return; }
+    cleanNode(c);
+    if (!ALLOWED[c.tagName]) {                               // অচেনা ট্যাগ খুলে ভিতরের লেখা রাখা হয়
+      while (c.firstChild) node.insertBefore(c.firstChild, c);
+      c.remove(); return;
+    }
+    var style = cleanStyle(c.getAttribute("style") || "");
+    Array.prototype.slice.call(c.attributes).forEach(function (a) { c.removeAttribute(a.name); });
+    if (style) c.setAttribute("style", style);
+  });
+}
+function clean(html) {
+  var d = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html");
+  cleanNode(d.body);
+  return d.body.innerHTML;
+}
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+// আগের সাধারণ লেখা বা নতুন ফরম্যাট করা লেখা, দুটোই দেখানো যায়
+function toHtml(c) {
+  c = c || "";
+  return /<[a-z][\s\S]*>/i.test(c) ? clean(c) : escapeHtml(c).replace(/\n/g, "<br>");
+}
+
+var tbar = el("div", "tbar"), pop = el("div", "pop");
+tbar.hidden = true; pop.hidden = true;
+tbar.setAttribute("aria-label", "Text formatting");
+document.body.appendChild(tbar);
+document.body.appendChild(pop);
+[tbar, pop].forEach(function (n) { n.addEventListener("mousedown", function (e) { e.preventDefault(); }); });   // লেখার জায়গার সিলেকশন হারাবে না
+
+document.addEventListener("selectionchange", function () {
+  if (!editing) return;
+  var s = getSelection();
+  if (s.rangeCount && editing.body.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange();
+});
+function restoreSel() {
+  if (!editing || !savedRange) return;
+  editing.body.focus();
+  var s = getSelection(); s.removeAllRanges(); s.addRange(savedRange);
+}
+function afterCmd() { if (editing) { editing.body.focus(); onEditInput(); } }
+function cmd(name, val) {
+  if (!editing) return;
+  restoreSel();
+  document.execCommand("styleWithCSS", false, true);
+  document.execCommand(name, false, val == null ? null : val);
+  afterCmd();
+}
+function closestEl(n, sel) { if (n && n.nodeType === 3) n = n.parentNode; return n && n.closest ? n.closest(sel) : null; }
+
+function setList(tag, type) {
+  restoreSel();
+  var list = closestEl(getSelection().anchorNode, "ul,ol");
+  if (!list || list.tagName.toLowerCase() !== tag) {
+    document.execCommand(tag === "ul" ? "insertUnorderedList" : "insertOrderedList");
+    list = closestEl(getSelection().anchorNode, "ul,ol");
+  }
+  if (list && editing.body.contains(list)) list.style.listStyleType = type;
+  afterCmd();
+}
+function removeList() {
+  restoreSel();
+  var list = closestEl(getSelection().anchorNode, "ul,ol");
+  if (list) document.execCommand(list.tagName === "UL" ? "insertUnorderedList" : "insertOrderedList");
+  afterCmd();
+}
+
+function rowButton(html, onclick) {
+  var b = el("button", "pop-row"); b.type = "button"; b.innerHTML = html; b.onclick = function () { onclick(); closePop(); };
+  return b;
+}
+function colorPop(command) {
+  return function () {
+    var box = el("div"), grid = el("div", "swatches");
+    COLORS.forEach(function (c) {
+      var s = el("button", "sw-c"); s.type = "button"; s.style.background = c; s.setAttribute("aria-label", c);
+      s.onclick = function () { cmd(command, c); closePop(); };
+      grid.appendChild(s);
+    });
+    box.appendChild(grid);
+    var isText = command === "foreColor";
+    box.appendChild(rowButton(isText ? "Default color" : "No highlight", function () {
+      cmd(command, isText ? getComputedStyle(editing.body).color : "transparent");
+    }));
+    return box;
+  };
+}
+function listPop(tag) {
+  var opts = tag === "ul"
+    ? [["disc", "•", "Dot"], ["circle", "○", "Circle"], ["square", "■", "Square"], ['"– "', "–", "Dash"]]
+    : [["decimal", "1.", "1 2 3"], ["lower-alpha", "a.", "a b c"], ["lower-roman", "i.", "i ii iii"]];
+  return function () {
+    var box = el("div");
+    opts.forEach(function (o) { box.appendChild(rowButton("<b>" + o[1] + "</b> " + o[2], function () { setList(tag, o[0]); })); });
+    box.appendChild(rowButton("No list", removeList));
+    return box;
+  };
+}
+function sizePop() {
+  var box = el("div");
+  [["2", "Small"], ["3", "Normal"], ["5", "Large"], ["6", "Huge"]].forEach(function (o) {
+    box.appendChild(rowButton(o[1], function () { cmd("fontSize", o[0]); }));
+  });
+  return box;
+}
+function alignPop() {
+  var box = el("div");
+  [["justifyLeft", "alignl", "Left"], ["justifyCenter", "alignc", "Center"], ["justifyRight", "alignr", "Right"]].forEach(function (o) {
+    box.appendChild(rowButton(icon(o[1]) + " " + o[2], function () { cmd(o[0]); }));
+  });
+  return box;
+}
+function headingToggle() {
+  restoreSel();
+  var h = closestEl(getSelection().anchorNode, "h3");
+  cmd("formatBlock", h ? "<div>" : "<h3>");
+}
+
+var TOOLS = [
+  { t: "Bold", h: "<b>B</b>", run: function () { cmd("bold"); } },
+  { t: "Italic", h: "<i>I</i>", run: function () { cmd("italic"); } },
+  { t: "Underline", h: "<u>U</u>", run: function () { cmd("underline"); } },
+  { t: "Strikethrough", h: "<s>S</s>", run: function () { cmd("strikeThrough"); } },
+  { t: "Text color", h: '<span class="gA">A</span>', pop: colorPop("foreColor") },
+  { t: "Highlight", svg: "pen", pop: colorPop("hiliteColor") },
+  { t: "Bullet list", svg: "bullets", pop: listPop("ul") },
+  { t: "Numbered list", svg: "numbers", pop: listPop("ol") },
+  { t: "Heading", h: "H", run: headingToggle },
+  { t: "Text size", h: "Aa", pop: sizePop },
+  { t: "Align", svg: "alignl", pop: alignPop },
+  { t: "Undo", svg: "undo", run: function () { cmd("undo"); } },
+  { t: "Redo", svg: "redo", run: function () { cmd("redo"); } },
+  { t: "Clear formatting", h: "Tx", run: function () { cmd("removeFormat"); } }
+];
+TOOLS.forEach(function (tool) {
+  var b = el("button", "tool"); b.type = "button"; b.title = tool.t; b.setAttribute("aria-label", tool.t);
+  b.innerHTML = tool.svg ? icon(tool.svg) : tool.h;
+  b.onclick = function () {
+    if (!editing) return;
+    if (tool.pop) togglePop(b, tool.pop); else { closePop(); tool.run(); }
+  };
+  tbar.appendChild(b);
+});
+
+function togglePop(btn, build) {
+  if (!pop.hidden && pop._btn === btn) { closePop(); return; }
+  pop.textContent = ""; pop.appendChild(build()); pop.hidden = false; pop._btn = btn;
+  var r = btn.getBoundingClientRect();
+  pop.style.top = Math.max(8, Math.min(r.top, innerHeight - pop.offsetHeight - 100)) + "px";
+  if (S.toolbar === "left") { pop.style.left = (r.right + 8) + "px"; pop.style.right = "auto"; }
+  else { pop.style.right = (innerWidth - r.left + 8) + "px"; pop.style.left = "auto"; }
+}
+function closePop() { pop.hidden = true; pop._btn = null; }
+
+/* এডিট শুরু / সেভ / শেষ */
+function startEdit(card, n) {
+  if (editing && editing.card === card) return;
+  stopEdit();
+  var body = card._body;
+  card.classList.add("editing");
+  body.contentEditable = "true"; body.spellcheck = !!S.spell; body.setAttribute("data-ph", "Start typing…");
+  editing = { card: card, body: body, n: n, timer: null, dirty: false };
+  document.body.classList.add("editing");
+  tbar.hidden = false;
+  body.focus();
+  var r = document.createRange(); r.selectNodeContents(body); r.collapse(false);   // কার্সর লেখার শেষে
+  var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+function onEditInput() {
+  if (!editing) return;
+  editing.dirty = true;
+  editing.card._stat.textContent = "Saving…";
+  clearTimeout(editing.timer);
+  editing.timer = setTimeout(flushEdit, 700);
+}
+function flushEdit() {
+  if (!editing || !editing.dirty) return;
+  var e = editing;
+  clearTimeout(e.timer);
+  e.dirty = false;
+  var empty = !e.body.textContent.trim() && !e.body.querySelector("li");
+  var html = empty ? "" : clean(e.body.innerHTML);
+  e.n.content = html;
+  store.patch(NOTE_LEVEL, [e.n.id], { content: html })
+    .then(function () { e.card._stat.textContent = "Saved"; })
+    .catch(function () { e.dirty = true; e.card._stat.textContent = "Not saved. Check your internet."; });
+}
+function stopEdit() {
+  if (!editing) return;
+  flushEdit();
+  var e = editing;
+  editing = null;
+  e.card.classList.remove("editing");
+  e.body.contentEditable = "false";
+  e.body.innerHTML = toHtml(e.n.content);
+  document.body.classList.remove("editing");
+  tbar.hidden = true; closePop();
+}
+document.addEventListener("pointerdown", function (e) {
+  if (editing && !e.target.closest(".note.editing, .tbar, .pop, .dock")) stopEdit();   // বাইরে চাপলে শেষ
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && editing) stopEdit(); });
+document.addEventListener("visibilitychange", function () { if (document.hidden) flushEdit(); });
+
+readRoute();
+render();
+// ৩০ দিনের বেশি পুরনো মোছা জিনিস ডাটাবেস থেকে সরিয়ে ফেলে (সার্ভারেও প্রতিদিন চলে)
+fetch(SUPABASE_URL + "/rest/v1/rpc/purge_deleted", {
+  method: "POST", headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}"
+}).catch(function () {});
+
+</script>
+</body>
+</html>
